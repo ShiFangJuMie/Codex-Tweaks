@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="320" viewBox="0 0 1200 320"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Codex Tweaks</title>
+  <desc id="desc">Codex Tweaks adds configurable experience enhancements to Codex Desktop without modifying the application package or replacing its native state.</desc>
+
+  <rect width="1200" height="320" rx="26" fill="#202522"/>
+  <path d="M0 68H1200M0 242H1200" stroke="#3a423e" stroke-width="1"/>
+
+  <g id="context" transform="translate(52 26)">
+    <circle cx="8" cy="8" r="7" fill="#72bdb5"/>
+    <circle cx="8" cy="8" r="13" fill="#72bdb5" opacity="0.16"/>
+    <text x="30" y="15" fill="#7ec7bf"
+          font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="18" font-weight="750" letter-spacing="2">CODEX DESKTOP · EXPERIENCE ENHANCEMENTS</text>
+  </g>
+
+  <text x="1148" y="41" text-anchor="end" fill="#8e9692"
+        font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+        font-size="17" font-weight="700" letter-spacing="1.5">NON-INVASIVE / LOCAL / REVERSIBLE</text>
+
+  <g id="title-block" transform="translate(52 91)">
+    <text x="0" y="65" fill="#f2f3f1"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="78" font-weight="760" letter-spacing="-3.5">Codex <tspan fill="#79c1ba">Tweaks</tspan></text>
+
+    <text x="2" y="114" fill="#d9ddda"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="29" font-weight="560">在不修改 Codex 的前提下，补上更顺手的体验。</text>
+  </g>
+
+  <g id="principles" transform="translate(52 261)">
+    <circle cx="6" cy="8" r="5" fill="#72bdb5"/>
+    <text x="20" y="14" fill="#edf0ed"
+          font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="18" font-weight="720">INDEPENDENT HOST</text>
+    <text x="205" y="14" fill="#8f9793"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18">独立运行</text>
+
+    <circle cx="365" cy="8" r="5" fill="#72bdb5"/>
+    <text x="379" y="14" fill="#edf0ed"
+          font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="18" font-weight="720">LOCAL-ONLY CDP</text>
+    <text x="554" y="14" fill="#8f9793"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18">只连接本机</text>
+
+    <circle cx="710" cy="8" r="5" fill="#72bdb5"/>
+    <text x="724" y="14" fill="#edf0ed"
+          font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="18" font-weight="720">NATIVE ACTIONS</text>
+    <text x="888" y="14" fill="#8f9793"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18">优先复用原生能力</text>
+  </g>
+</svg>

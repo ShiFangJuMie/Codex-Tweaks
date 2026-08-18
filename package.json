@@ -1,0 +1,50 @@
+{
+  "name": "codex-tweaks",
+  "version": "0.1.0",
+  "description": "Non-invasive keyboard shortcuts and UI enhancements for the Codex desktop app.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShiFangJuMie/Codex-Tweaks.git"
+  },
+  "homepage": "https://github.com/ShiFangJuMie/Codex-Tweaks#readme",
+  "bugs": {
+    "url": "https://github.com/ShiFangJuMie/Codex-Tweaks/issues"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "bin": {
+    "codex-tweaks": "./src/host/main.ts"
+  },
+  "files": [
+    "src",
+    "scripts/macos-service-command.sh",
+    "*.command",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node src/host/main.ts start",
+    "launch": "node src/host/main.ts launch",
+    "doctor": "node src/host/main.ts doctor",
+    "status": "node src/host/main.ts status",
+    "service:install": "node src/host/main.ts service install",
+    "service:start": "node src/host/main.ts service start",
+    "service:stop": "node src/host/main.ts service stop",
+    "service:restart": "node src/host/main.ts service restart",
+    "service:status": "node src/host/main.ts service status",
+    "service:uninstall": "node src/host/main.ts service uninstall",
+    "smoke": "node scripts/smoke-live.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "check:injected": "node --check src/injected/index.js",
+    "check": "npm run typecheck && npm run check:injected && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "typescript": "7.0.2"
+  }
+}

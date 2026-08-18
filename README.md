@@ -1,0 +1,326 @@
+<p align="center">
+  <img src="./assets/readme/hero.svg" width="100%" alt="Codex Tweaks：在不修改 Codex 的前提下，为 Codex Desktop 补上可配置的体验增强">
+</p>
+
+<p align="center">
+  <strong>在不侵入 Codex 的前提下，为它补上更多好用的体验。</strong><br>
+  独立运行 · 只连接本机 · 优先复用 Codex 原生能力
+</p>
+
+## 关于 Codex Tweaks
+
+Codex Tweaks 是一个面向 **Codex Desktop** 的非侵入式体验增强项目。
+
+它以独立宿主进程运行，通过 Chrome DevTools Protocol（CDP）连接本机 Codex，在**不修改应用安装包、不替换原生状态、不读取对话内容**的前提下，为 Codex 补充可配置的模型轮换、轮次导航和增强设置等体验。
+
+当前版本首先解决键盘工作流中的高频摩擦，但项目的定位不是某一块专用键盘，也不只是快捷键工具。它关注的是：哪些体验可以在边界清楚、失败安全、易于撤除的前提下，作为 Codex 的额外增强层存在。
+
+项目最初源于一块辅助使用 Codex 的实体键盘。硬件负责形成肌肉记忆，Codex Tweaks 负责补齐软件体验；两者没有绑定关系，普通键盘、宏键盘、Stream Deck 或其他能发送标准组合键的设备都可以使用。
+
+## 适合谁
+
+Codex Tweaks 适合：
+
+- 经常在多个模型之间切换，或需要在长对话中快速跳转的 Codex Desktop 用户；
+- 希望用普通键盘、宏键盘或 Stream Deck 固化高频操作的人；
+- 不愿修改 Codex 安装包，也不希望第三方工具自行维护一套 Codex 状态的人；
+- 能接受桌面客户端更新后，内部兼容接口可能需要重新适配的开发者和高级用户。
+
+如果你需要系统级全局快捷键、完全基于公开扩展 API 的稳定性，或开箱即用的跨平台安装包，当前版本还不适合你。
+
+## 当前功能
+
+| 功能 | 默认操作 | 用户得到什么 |
+| --- | --- | --- |
+| 模型轮换 | `Ctrl` + `Alt` + `M` | 在自己启用的模型范围内顺序切换，原生模型菜单不会显示在屏幕上 |
+| 上一轮对话 | `Ctrl` + `Alt` + `↑` | 跳到上一条用户消息，快速回看长对话 |
+| 下一轮对话 | `Ctrl` + `Alt` + `↓` | 跳到下一条用户消息，继续沿对话推进 |
+| 增强设置面板 | Codex 账户菜单 → **设置增强插件** | 重新录制快捷键、筛选轮换模型、开关切换提示 |
+| macOS 后台服务 | `install.command` | 安装为当前用户的 LaunchAgent，登录后自动运行，不再依赖临时终端窗口 |
+| 连接诊断 | `doctor` / `status` | 区分 CDP 可用、注入完成和宿主在线等状态 |
+| 安全复用与端口避让 | 自动 | 验证进程、监听端口和页面目标；需要启动应用时避开已占用端口 |
+| 自动恢复与单实例保护 | 自动 | 页面重载或窗口重建后重新注入，并阻止 Codex Tweaks 重复控制同一目标 |
+
+快捷键按实体键位的 `KeyboardEvent.code` 保存。因此 macOS 上 `Option+M` 即使产生 `µ`，仍会稳定识别为 `Alt+M`。
+
+## 界面预览
+
+增强设置面板直接出现在 Codex 账户菜单中，用于录制快捷键、选择参与轮换的模型，以及查看宿主连接状态。配置保存在用户目录，不写入 Codex 安装包。
+
+<p align="center">
+  <img src="./assets/readme/settings-panel.png" width="820" alt="Codex Tweaks 深色增强设置面板，包含快捷键映射、模型轮换选择、宿主状态与保存操作">
+</p>
+
+<p align="center"><sub>截图展示的是一组自定义快捷键配置；默认键位以“当前功能”表为准。</sub></p>
+
+## 快速开始
+
+### 系统要求
+
+- Node.js `22.18.0` 或更高版本；
+- Codex Desktop；
+- macOS 提供后台服务管理，也可通过命令行自动启动带 CDP 的 Codex；其他平台目前需要手动以 CDP 参数启动 Codex；
+- 模型目录优先使用桌面客户端内置的 Codex CLI，找不到时尝试 PATH 中的 `codex`，仍失败才回退到原生菜单扫描。
+
+### macOS 推荐：安装为后台服务
+
+普通使用不需要长期保留命令行窗口：
+
+1. 确保已经安装 Node.js `22.18.0` 或更高版本；
+2. 在 Finder 中双击 `install.command`；
+3. 安装完成后正常使用 Codex。
+
+首次运行时如果 macOS 阻止打开，可以右键 `install.command`，选择“打开”。后台服务使用当前用户权限，不请求管理员权限，也不修改 Codex、Dream Skin 或其他工具。
+
+> [!IMPORTANT]
+> 后台服务只等待并复用已经由 Codex、Dream Skin 或其他工具开启的本机 CDP，不会为了开启调试端口而终止或重启 Codex。如果当前 Codex 没有启用 CDP，请完全退出应用后使用下方的 `npm run launch`，或先由其他工具安全开启 CDP。
+
+项目根目录提供以下可双击脚本：
+
+| 脚本 | 用途 |
+| --- | --- |
+| `install.command` | 安装或覆盖更新后台服务，并立即启动 |
+| `start.command` | 启动已经安装的服务 |
+| `stop.command` | 停止服务，但保留安装文件和配置 |
+| `status.command` | 查看 LaunchAgent 与配置桥状态 |
+| `uninstall.command` | 删除 LaunchAgent 和运行副本；保留配置与日志 |
+
+重新下载或更新项目后，再双击一次 `install.command` 即可原子替换独立运行副本。如果之前通过 `npm start` 在终端运行宿主，请先在那个窗口按 `Ctrl+C`，再安装后台服务，避免两个宿主竞争同一把端口锁。
+
+<details>
+<summary><strong>查看后台服务安装位置</strong></summary>
+
+| 内容 | 路径 |
+| --- | --- |
+| LaunchAgent | `~/Library/LaunchAgents/io.github.codex-tweaks.host.plist` |
+| 独立运行副本 | `~/Library/Application Support/CodexTweaks/runtime` |
+| 标准日志 | `~/Library/Logs/CodexTweaks/host.log` |
+| 错误日志 | `~/Library/Logs/CodexTweaks/host.error.log` |
+| 用户配置 | `~/.config/codex-tweaks/config.json` |
+
+安装器只复制运行必需的 `src`、`package.json`、`README.md` 和 `LICENSE`，不会复制 `ref/`、`node_modules/`、解包源码或开发测试文件。卸载会移除 LaunchAgent 与独立运行副本，但保留用户配置和日志。
+
+</details>
+
+### 命令行运行：开发或临时使用
+
+安装开发依赖：
+
+```bash
+npm install
+```
+
+项目没有生产依赖。TypeScript 只用于开发期静态检查，宿主源码由 Node.js 原生 type stripping 运行。
+
+如果 Codex 尚未运行：
+
+```bash
+npm run launch
+```
+
+`launch` 会检查 Codex/ChatGPT 主进程。应用未运行时，它从 `9222` 开始寻找可用端口，再启动 Codex；应用已经带 CDP 运行时，则从经过验证的进程启动参数和监听端口发现并复用连接。无论哪条路径，都要验证端口监听者、CDP 协议和 Codex 页面目标后才会注入。
+
+如果 `9222` 已被 Chrome、Playwright 或其他服务占用，自动启动最多向后检查 100 个端口。显式传入 `--port` 时只使用指定端口，不会自动切换：
+
+```bash
+node src/host/main.ts launch --port 9333
+```
+
+如果 Codex 已由其他工具带 CDP 启动，可以只连接现有实例：
+
+```bash
+npm start
+```
+
+> [!IMPORTANT]
+> 如果 Codex 已经运行但没有启用 CDP，请先完全退出应用，再执行 `npm run launch`。Codex Tweaks 不会擅自终止或重启正在运行的进程。
+
+命令行模式需要保持终端进程运行。连接成功后，在 Codex 中完成设置：
+
+1. 打开 Codex 左下角账户菜单；
+2. 选择 **设置增强插件**；
+3. 录制快捷键、选择参与轮换的模型；
+4. 保存设置并开始使用。
+
+保存时，面板会等待宿主完成写入并返回最终配置。宿主离线时会标明状态并禁用保存；快捷键重复或写入失败时，面板不会提前关闭，也不会显示误导性的成功状态。
+
+## 常用命令
+
+macOS 后台服务：
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run service:install` | 安装或原子更新后台服务，并立即启动 |
+| `npm run service:start` | 启动已经安装的后台服务 |
+| `npm run service:stop` | 停止服务，保留安装文件和配置 |
+| `npm run service:restart` | 重启后台服务 |
+| `npm run service:status` | 查看 LaunchAgent 状态 |
+| `npm run service:uninstall` | 移除 LaunchAgent 和运行副本，保留配置与日志 |
+
+连接、启动与诊断：
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run launch` | 复用现有 CDP，或在 macOS 上选择可用端口启动 Codex |
+| `npm start` | 连接已经启用 CDP 的 Codex |
+| `npm run doctor` | 只读检查 Node.js、CDP 目标、注入状态与宿主握手 |
+| `npm run status -- --port 9222` | 输出机器可读的 JSON 连接状态 |
+| `node src/host/main.ts launch --port 9333` | 只使用指定端口，不自动切换到其他端口 |
+
+`doctor` 不会启动、停止或修改 Codex。`status` 成功时 `host` 为 `ready`；CDP 不可用、宿主未注入或未响应时返回非零退出码。状态格式的 `schemaVersion` 为 `2`，`requestedPort` 区分自动发现和精确端口，`port` 表示最终验证的实际端口。
+
+## 配置
+
+默认配置文件位置：
+
+- macOS/Linux：`~/.config/codex-tweaks/config.json`
+- Windows：`%APPDATA%\codex-tweaks\config.json`
+
+可以为任意命令指定独立配置：
+
+```bash
+node src/host/main.ts start --config ./config.local.json
+```
+
+<details>
+<summary><strong>查看完整配置示例</strong></summary>
+
+```json
+{
+  "version": 1,
+  "hotkeys": {
+    "cycleModel": "Ctrl+Alt+M",
+    "previousTurn": "Ctrl+Alt+ArrowUp",
+    "nextTurn": "Ctrl+Alt+ArrowDown"
+  },
+  "enabledModels": ["gpt-5.6-sol", "gpt-5.6-terra"],
+  "showModelToast": true
+}
+```
+
+`enabledModels` 为空表示跟随 Codex 当前提供的全部模型。设置面板显示友好名称，但保存的是 app-server 返回的稳定模型 ID。旧配置中的显示名称仍可匹配，重新保存后会自然迁移。
+
+</details>
+
+## 工作原理与信任边界
+
+这里的“不侵入”不是说 Codex Tweaks 不与 Codex 交互，而是指它不会改写 Codex 自身，并把控制范围限制在可验证、可撤除的边界内。
+
+| 边界 | Codex Tweaks 的做法 |
+| --- | --- |
+| 应用文件 | 不修改 Codex 安装包、源码或资源文件 |
+| 后台安装 | 只复制最小运行副本，并通过当前用户的 LaunchAgent 运行；不请求管理员权限 |
+| 产品状态 | 模型目录读取自 Codex app-server；操作优先交回原生命令或 App Actions |
+| 进程控制 | 不终止或重启已经运行的 Codex；只有命令行 `launch` 在应用未运行时负责启动 |
+| 网络范围 | 只接受 `127.0.0.1`、`localhost` 或 IPv6 回环地址的 CDP WebSocket；自动启动显式绑定 `127.0.0.1` |
+| 目标验证 | 同时验证监听端口归属、CDP 协议与 Codex 页面目标，不连接相似服务 |
+| 进程发现 | 只读取进程 ID、父子关系、已知程序路径、调试端口参数和 TCP 监听元数据，不记录或输出完整命令行 |
+| 数据范围 | 不读取对话正文，不上传本地文件、日志或配置 |
+| 失败策略 | 找不到完整能力或结构指纹时停止，不点击“看起来相似”的元素 |
+
+```text
+键盘事件
+   │
+   ▼
+Codex Tweaks 注入适配层
+isolated world + Shadow DOM
+   │
+   ├─ 原生命令：composer.openModelPicker
+   ├─ App Action：windows.timeline.scroll_to_turn
+   └─ 受限 binding：配置、模型目录、宿主探活
+                         │
+                         ▼
+                Codex Tweaks 宿主
+                终端或 LaunchAgent · 本机回环 CDP
+```
+
+### 模型轮换
+
+模型列表来自 Codex 自带 app-server 的 `model/list`。切换时，宿主优先打开 Codex 内置模型选择器；注入端只在模型浮层与当前导航项仍然存在时发送方向键和 `Enter`，不发送鼠标坐标。浮层被其他工具关闭时，提交键会被拦截，避免落回编辑器。
+
+### 轮次导航
+
+导航首先调用当前客户端自己的 App Actions RPC。内部能力不存在或调用失败时，才回退到正文锚点；更旧客户端没有正文锚点时，最后使用原生导航轨道。用户滚轮、触摸或点击会立即取消输出期间的对齐。
+
+### 设置与宿主
+
+设置面板位于独立 Shadow DOM，通过 `Runtime.addBinding` 把受限请求交给宿主。配置使用原子写入；页面重载或窗口重建后，宿主会等待新目标并重新注入。启动器先用全局短期锁协调不同 `--config` 参数的进程选端口，再为最终配置目录和端口建立宿主锁，阻止 Codex Tweaks 自身重复控制。
+
+macOS 后台服务使用当前用户的 LaunchAgent，运行副本通过 staging 目录和原子重命名完成更新。异常退出由 `launchd` 按节流间隔处理；标准输出和错误分别写入专属日志目录。安装、停止和卸载都只管理 Codex Tweaks 自己的服务，不控制 Codex 或其他 CDP 工具。
+
+> [!WARNING]
+> CDP 对目标应用具有很高控制权限。请只运行你已经审查和信任的工具，不要把远程调试端口暴露到局域网或公网。
+
+## 与其他 CDP 工具共存
+
+Codex Tweaks 不依赖 Dream Skin 或其他注入工具：
+
+- 只复用能够验证为 Codex/ChatGPT 进程所有、且包含 Codex 页面目标的 CDP；
+- 不调用其他工具的进程、配置、脚本或 DOM；
+- 使用 `codex-tweaks` 专属 isolated world、DOM 属性、配置路径和宿主锁；
+- 模型目录通过本项目独立启动的本地 app-server 会话读取，不调用其他工具的进程或接口；
+- 模型操作带有单实例事务锁，避免本项目内部的连续按键互相竞争；
+- 不扫描任意本机端口；macOS 只检查已验证应用进程持有的监听端口，自动启动时只对候选端口执行本地绑定测试。
+
+多个工具仍可能同时操作 Codex 的官方模型浮层。Codex Tweaks 会尽量缩短模型事务并在超时后清理状态，但无法要求第三方工具共享同一把事务锁。请为不同工具设置不同快捷键，避免同时触发模型选择。
+
+## 兼容性与限制
+
+当前实现针对 Codex/ChatGPT Desktop `26.810.52044` 中观察到的内部契约开发。Codex 更新可能改变这些契约；适配失败时，对应增强会停止，而不会尝试近似操作。
+
+- macOS 以外的平台暂未提供自动查找和启动 Codex 的命令，也不支持一键后台服务；
+- macOS 后台服务只复用已经存在的 CDP，不负责启动 Codex 或为运行中的应用开启调试端口；
+- 账户菜单的原生“设置”条目没有稳定的专用 `data-*` 标记，只能使用设置快捷键和本地化文本组成结构指纹；
+- 模型提交仍依赖官方 `/model` 浮层的 DOM 与键盘导航契约；Codex 大版本更新若改变结构，读取列表仍可工作，切换会尝试兼容回退，也可能需要更新适配器；
+- App Actions 是客户端内部兼容接口，不属于公开扩展 API；版本变化时会自动降级到锚点导航，但仍可能需要更新适配器；
+- 快捷键只在 Codex 窗口获得焦点时生效，不注册系统级全局热键。
+
+## 开发
+
+```bash
+# 类型检查、注入脚本语法检查和全部测试
+npm run check
+
+# 只运行测试
+npm test
+
+# 只连接已经启用 CDP 的 Codex
+npm start
+```
+
+项目保持零生产依赖，目录结构刻意精简：
+
+```text
+src/
+├── host/                  # CDP、目标发现、配置与生命周期
+├── injected/index.js     # Codex DOM 适配与 Shadow DOM 界面
+└── shared/contracts.ts   # 宿主与注入端共享的数据契约
+test/                     # 接口级行为测试
+```
+
+### 适配原则
+
+1. 数据读取优先使用 Codex app-server；界面动作优先调用 Codex 内置命令或 App Actions，再通过稳定的 `data-*` 属性提交原生处理器；
+2. 不依赖 React Fiber、`__reactProps$` 或压缩后的私有函数名；
+3. 找不到完整结构指纹时停止操作，不使用相似元素替代；
+4. 所有 Codex DOM 变化集中在注入适配层，不扩散到宿主模块；
+5. 新增中文界面文字不得小于 `14px`。
+
+## 参与贡献
+
+欢迎提交 Issue 或 Pull Request，尤其是：
+
+- 新版 Codex 的 DOM 兼容信息；
+- Windows/Linux 的安全启动适配器；
+- 不依赖私有 React 状态的稳定模型标识方案；
+- 键盘布局、辅助功能和本地化改进。
+
+提交前请运行 `npm run check`，并说明测试所用的 Codex 版本与操作系统。请勿提交 Codex 安装包、反编译产物、用户配置、对话内容或调试端口抓取数据。
+
+## 项目声明
+
+Codex Tweaks 是非官方社区项目，与 OpenAI 没有隶属、授权或背书关系。Codex、ChatGPT 及相关名称归各自权利人所有。
+
+## License
+
+[MIT](./LICENSE)

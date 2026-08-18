@@ -1,0 +1,30 @@
+# Dependencies and generated output
+node_modules/
+coverage/
+dist/
+*.tsbuildinfo
+*.tgz
+
+# Local development and research material
+ref/
+research/
+.agents/
+.claude/
+skills-lock.json
+README.proposed*.md
+config.local.json
+
+# Local secrets and registry configuration
+.env
+.env.*
+!.env.example
+.npmrc
+
+# Runtime and editor artifacts
+*.log
+*.pid
+*.pid.lock
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
