@@ -307,6 +307,12 @@ test/                     # 接口级行为测试
 4. 所有 Codex DOM 变化集中在注入适配层，不扩散到宿主模块；
 5. 新增中文界面文字不得小于 `14px`。
 
+## TODO
+
+- [ ] 修正 Codex 的中文翻译；
+- [ ] 根据 Codex 的工作状态改变键盘 RGB 灯效；
+- [ ] 持续策划更多效率优化功能，欢迎通过 [Issue](https://github.com/ShiFangJuMie/Codex-Tweaks/issues) 提交想法。
+
 ## 参与贡献
 
 欢迎提交 Issue 或 Pull Request，尤其是：
