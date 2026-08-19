@@ -248,7 +248,7 @@ function buildLaunchAgentPlist(options: {
   const arguments_ = [
     options.nodePath,
     join(options.runtimeRoot, "src", "host", "main.ts"),
-    "start",
+    "launch",
     "--config",
     options.configPath,
     ...(options.port === undefined ? [] : ["--port", String(options.port)]),

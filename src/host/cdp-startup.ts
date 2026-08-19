@@ -168,7 +168,7 @@ async function waitForExistingEndpoint(
 
   throw new CdpStartupError(
     "app-running-without-cdp",
-    `${lastReason}。请完全退出 Codex/ChatGPT 后重新运行 launch`,
+    `${lastReason}。请完全退出 Codex/ChatGPT 后重试`,
   );
 }
 

@@ -65,6 +65,14 @@ test("macOS service install copies a minimal runtime and writes a user LaunchAge
   assert.match(plist, new RegExp(`<string>${MACOS_SERVICE_LABEL}</string>`));
   assert.match(plist, /<key>KeepAlive<\/key>[\s\S]*<key>SuccessfulExit<\/key>\s*<false\/>/);
   assert.match(plist, /<key>ThrottleInterval<\/key>\s*<integer>10<\/integer>/);
+  assert.match(
+    plist,
+    /<string>[^<]*main\.ts<\/string>\s*<string>launch<\/string>/,
+  );
+  assert.doesNotMatch(
+    plist,
+    /<string>[^<]*main\.ts<\/string>\s*<string>start<\/string>/,
+  );
   assert.match(plist, /<string>--port<\/string>\s*<string>9341<\/string>/);
   assert.match(plist, /<string>--config<\/string>/);
   assert.match(plist, /home &amp; user/);

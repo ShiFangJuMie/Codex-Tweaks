@@ -36,7 +36,7 @@ Codex Tweaks 适合：
 | 上一轮对话 | `Ctrl` + `Alt` + `↑` | 跳到上一条用户消息，快速回看长对话 |
 | 下一轮对话 | `Ctrl` + `Alt` + `↓` | 跳到下一条用户消息，继续沿对话推进 |
 | 增强设置面板 | Codex 账户菜单 → **设置增强插件** | 重新录制快捷键、筛选轮换模型、开关切换提示 |
-| macOS 后台服务 | `install.command` | 安装为当前用户的 LaunchAgent，登录后自动运行，不再依赖临时终端窗口 |
+| macOS 后台服务 | `install.command` | 安装为当前用户的 LaunchAgent；自动复用或启动 Codex，不再依赖临时终端窗口 |
 | 连接诊断 | `doctor` / `status` | 区分 CDP 可用、注入完成和宿主在线等状态 |
 | 安全复用与端口避让 | 自动 | 验证进程、监听端口和页面目标；需要启动应用时避开已占用端口 |
 | 自动恢复与单实例保护 | 自动 | 页面重载或窗口重建后重新注入，并阻止 Codex Tweaks 重复控制同一目标 |
@@ -68,19 +68,19 @@ Codex Tweaks 适合：
 
 1. 确保已经安装 Node.js `22.18.0` 或更高版本；
 2. 在 Finder 中双击 `install.command`；
-3. 安装完成后正常使用 Codex。
+3. 等待 Codex 自动启动并显示连接成功，随后正常使用。
 
 首次运行时如果 macOS 阻止打开，可以右键 `install.command`，选择“打开”。后台服务使用当前用户权限，不请求管理员权限，也不修改 Codex、Dream Skin 或其他工具。
 
 > [!IMPORTANT]
-> 后台服务只等待并复用已经由 Codex、Dream Skin 或其他工具开启的本机 CDP，不会为了开启调试端口而终止或重启 Codex。如果当前 Codex 没有启用 CDP，请完全退出应用后使用下方的 `npm run launch`，或先由其他工具安全开启 CDP。
+> 后台服务会复用已经开启 CDP 的 Codex；如果 Codex 尚未运行，则自动选择可用端口并启动。如果 Codex 已经运行但没有启用 CDP，服务不会擅自终止正在使用的应用；请完全退出 Codex 后重新运行 `start.command`。
 
 项目根目录提供以下可双击脚本：
 
 | 脚本 | 用途 |
 | --- | --- |
-| `install.command` | 安装或覆盖更新后台服务，并立即启动 |
-| `start.command` | 启动已经安装的服务 |
+| `install.command` | 安装或覆盖更新后台服务，等待 Codex 启动并完成连接 |
+| `start.command` | 启动已经安装的服务；需要时自动启动 Codex |
 | `stop.command` | 停止服务，但保留安装文件和配置 |
 | `status.command` | 查看 LaunchAgent 与配置桥状态 |
 | `uninstall.command` | 删除 LaunchAgent 和运行副本；保留配置与日志 |
@@ -150,8 +150,8 @@ macOS 后台服务：
 
 | 命令 | 用途 |
 | --- | --- |
-| `npm run service:install` | 安装或原子更新后台服务，并立即启动 |
-| `npm run service:start` | 启动已经安装的后台服务 |
+| `npm run service:install` | 安装或原子更新后台服务，等待 Codex 启动并完成连接 |
+| `npm run service:start` | 启动已经安装的后台服务；需要时自动启动 Codex |
 | `npm run service:stop` | 停止服务，保留安装文件和配置 |
 | `npm run service:restart` | 重启后台服务 |
 | `npm run service:status` | 查看 LaunchAgent 状态 |
@@ -211,7 +211,7 @@ node src/host/main.ts start --config ./config.local.json
 | 应用文件 | 不修改 Codex 安装包、源码或资源文件 |
 | 后台安装 | 只复制最小运行副本，并通过当前用户的 LaunchAgent 运行；不请求管理员权限 |
 | 产品状态 | 模型目录读取自 Codex app-server；模型操作交回原生命令，对话导航定位 Codex 自带的用户消息锚点 |
-| 进程控制 | 不终止或重启已经运行的 Codex；只有命令行 `launch` 在应用未运行时负责启动 |
+| 进程控制 | 不终止或重启已经运行的 Codex；命令行 `launch` 和后台服务只在应用未运行时负责启动 |
 | 网络范围 | 只接受 `127.0.0.1`、`localhost` 或 IPv6 回环地址的 CDP WebSocket；自动启动显式绑定 `127.0.0.1` |
 | 目标验证 | 同时验证监听端口归属、CDP 协议与 Codex 页面目标，不连接相似服务 |
 | 进程发现 | 只读取进程 ID、父子关系、已知程序路径、调试端口参数和 TCP 监听元数据，不记录或输出完整命令行 |
