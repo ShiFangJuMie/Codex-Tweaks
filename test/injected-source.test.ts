@@ -27,4 +27,14 @@ test("injected source is self-contained and inert without bootstrap data", async
   assert.match(source, /button\[data-list-navigation-item\]/);
   assert.doesNotMatch(source, /html\[\$\{MODEL_TRANSACTION_ATTRIBUTE\}[\s\S]{0,1200}pointer-events:\s*none/);
   assert.match(source, /attachShadow/);
+
+  const navigationStart = source.indexOf("function navigateConversationTurn(direction)");
+  const anchorNavigationStart = source.indexOf("function navigateConversationTurnWithAnchors", navigationStart);
+  const navigationBody = source.slice(navigationStart, anchorNavigationStart);
+  assert.ok(navigationStart >= 0 && anchorNavigationStart > navigationStart);
+  assert.ok(
+    navigationBody.indexOf("navigateConversationTurnWithAnchors(direction)")
+      < navigationBody.indexOf('requestHost("navigate-turn"'),
+    "user-message anchors must run before the broader Codex content-turn App Action",
+  );
 });

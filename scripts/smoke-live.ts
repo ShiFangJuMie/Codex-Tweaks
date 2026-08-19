@@ -13,6 +13,7 @@ type EvaluationResult<T> = {
 const port = parsePort(process.argv.slice(2));
 const exerciseShortcuts = process.argv.includes("--exercise-shortcuts");
 const exerciseModelShortcutOnly = process.argv.includes("--exercise-model-shortcut");
+const exerciseNavigationShortcutsOnly = process.argv.includes("--exercise-navigation-shortcuts");
 const exerciseNavigationJitterOnly = process.argv.includes("--exercise-navigation-jitter");
 const exerciseHotkeyCanonicalization = process.argv.includes("--exercise-hotkey-canonicalization");
 const exerciseSettingsPersistence = process.argv.includes("--exercise-settings-persistence");
@@ -167,7 +168,7 @@ try {
   if (exerciseShortcuts || exerciseModelShortcutOnly) {
     await exerciseModelShortcut(settingsPanel.models.length);
   }
-  if (exerciseShortcuts) {
+  if (exerciseShortcuts || exerciseNavigationShortcutsOnly) {
     await exerciseConversationNavigation();
   }
   if (exerciseShortcuts || exerciseNavigationJitterOnly) {
@@ -361,8 +362,8 @@ async function exerciseConversationViewportStability(): Promise<void> {
     lastNavigationPath?: string;
   }>("globalThis.__CODEX_TWEAKS__?.getDiagnostics?.()");
   check(
-    diagnostics?.lastNavigationPath === "app-action",
-    `对话导航使用 Codex 原生 App Action：${diagnostics?.lastNavigationPath ?? "未知"}`,
+    diagnostics?.lastNavigationPath === "anchor",
+    `对话导航使用用户消息锚点：${diagnostics?.lastNavigationPath ?? "未知"}`,
   );
   check(
     result.timelineRange > 100,

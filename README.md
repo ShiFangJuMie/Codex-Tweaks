@@ -210,7 +210,7 @@ node src/host/main.ts start --config ./config.local.json
 | --- | --- |
 | 应用文件 | 不修改 Codex 安装包、源码或资源文件 |
 | 后台安装 | 只复制最小运行副本，并通过当前用户的 LaunchAgent 运行；不请求管理员权限 |
-| 产品状态 | 模型目录读取自 Codex app-server；操作优先交回原生命令或 App Actions |
+| 产品状态 | 模型目录读取自 Codex app-server；模型操作交回原生命令，对话导航定位 Codex 自带的用户消息锚点 |
 | 进程控制 | 不终止或重启已经运行的 Codex；只有命令行 `launch` 在应用未运行时负责启动 |
 | 网络范围 | 只接受 `127.0.0.1`、`localhost` 或 IPv6 回环地址的 CDP WebSocket；自动启动显式绑定 `127.0.0.1` |
 | 目标验证 | 同时验证监听端口归属、CDP 协议与 Codex 页面目标，不连接相似服务 |
@@ -226,7 +226,8 @@ Codex Tweaks 注入适配层
 isolated world + Shadow DOM
    │
    ├─ 原生命令：composer.openModelPicker
-   ├─ App Action：windows.timeline.scroll_to_turn
+   ├─ 用户锚点：data-local-conversation-user-anchor
+   ├─ 兼容回退：原生导航轨道 / App Action
    └─ 受限 binding：配置、模型目录、宿主探活
                          │
                          ▼
@@ -240,7 +241,7 @@ isolated world + Shadow DOM
 
 ### 轮次导航
 
-导航首先调用当前客户端自己的 App Actions RPC。内部能力不存在或调用失败时，才回退到正文锚点；更旧客户端没有正文锚点时，最后使用原生导航轨道。用户滚轮、触摸或点击会立即取消输出期间的对齐。
+导航首先使用正文中的用户消息锚点，因为它与“上一轮／下一轮用户对话”的语义直接对应。原生 `windows.timeline.scroll_to_turn` 面向更宽泛的内容 turn，可能只越过一个内部内容块，因此仅作为末级兼容路径；正文锚点不可用时会先尝试原生用户消息导航轨道。用户滚轮、触摸或点击会立即取消输出期间的对齐。
 
 ### 设置与宿主
 
@@ -272,7 +273,7 @@ Codex Tweaks 不依赖 Dream Skin 或其他注入工具：
 - macOS 后台服务只复用已经存在的 CDP，不负责启动 Codex 或为运行中的应用开启调试端口；
 - 账户菜单的原生“设置”条目没有稳定的专用 `data-*` 标记，只能使用设置快捷键和本地化文本组成结构指纹；
 - 模型提交仍依赖官方 `/model` 浮层的 DOM 与键盘导航契约；Codex 大版本更新若改变结构，读取列表仍可工作，切换会尝试兼容回退，也可能需要更新适配器；
-- App Actions 是客户端内部兼容接口，不属于公开扩展 API；版本变化时会自动降级到锚点导航，但仍可能需要更新适配器；
+- App Actions 是客户端内部兼容接口，不属于公开扩展 API；它只在用户消息锚点和导航轨道都不可用时启用，版本变化仍可能需要更新适配器；
 - 快捷键只在 Codex 窗口获得焦点时生效，不注册系统级全局热键。
 
 ## 开发
@@ -300,7 +301,7 @@ test/                     # 接口级行为测试
 
 ### 适配原则
 
-1. 数据读取优先使用 Codex app-server；界面动作优先调用 Codex 内置命令或 App Actions，再通过稳定的 `data-*` 属性提交原生处理器；
+1. 数据读取优先使用 Codex app-server；只有语义完全匹配时才调用内置命令或 App Actions，否则使用具有明确产品含义的稳定 `data-*` 契约；
 2. 不依赖 React Fiber、`__reactProps$` 或压缩后的私有函数名；
 3. 找不到完整结构指纹时停止操作，不使用相似元素替代；
 4. 所有 Codex DOM 变化集中在注入适配层，不扩散到宿主模块；

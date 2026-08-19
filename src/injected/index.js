@@ -1019,6 +1019,9 @@
     navigationQueue = navigationQueue
       .catch(() => undefined)
       .then(async () => {
+        if (navigateConversationTurnWithAnchors(direction)) return;
+        if (navigateWithNativeRail(direction)) return;
+
         if (hostConnectionState !== "offline") {
           try {
             const value = await requestHost("navigate-turn", {
@@ -1033,23 +1036,20 @@
               return;
             }
             if (typeof result?.reason === "string") {
-              log("info", `原生对话导航不可用，回退正文锚点：${result.reason}`);
+              log("info", `兼容 App Action 不可用：${result.reason}`);
             }
           } catch (error) {
-            log("info", `宿主对话导航不可用，回退正文锚点：${formatError(error)}`);
+            log("info", `宿主兼容导航不可用：${formatError(error)}`);
           }
         }
-        navigateConversationTurnWithAnchors(direction);
+        showToast("当前任务没有可用的对话导航", "error");
       });
   }
 
-  /** @param {1 | -1} direction */
+  /** @param {1 | -1} direction @returns {boolean} */
   function navigateConversationTurnWithAnchors(direction) {
     const anchors = getConversationAnchors();
-    if (anchors.length === 0) {
-      navigateWithNativeRail(direction);
-      return;
-    }
+    if (anchors.length === 0) return false;
 
     const ids = anchors.map((anchor) => anchor.id);
     const signature = ids.join("\u001f");
@@ -1063,10 +1063,11 @@
     let currentIndex = conversationCursorId === null ? -1 : ids.indexOf(conversationCursorId);
     if (currentIndex < 0) currentIndex = currentConversationAnchorIndex(anchors, direction);
     const target = anchors[currentIndex + direction];
-    if (!target) return;
+    if (!target) return true;
     lastNavigationPath = "anchor";
     conversationCursorId = target.id;
     stabilizeConversationAnchor(target.element);
+    return true;
   }
 
   function getConversationAnchors() {
@@ -1176,16 +1177,13 @@
     return /** @type {HTMLElement | null} */ (document.querySelector("[data-app-action-timeline-scroll]"));
   }
 
-  /** @param {1 | -1} direction */
+  /** @param {1 | -1} direction @returns {boolean} */
   function navigateWithNativeRail(direction) {
     const list = document.querySelector("[data-thread-user-message-navigation-rail-list]");
-    if (!list) {
-      showToast("当前任务没有对话导航", "error");
-      return;
-    }
+    if (!list) return false;
     const items = [...list.querySelectorAll("[data-thread-user-message-navigation-item-id]")]
       .filter((item) => item instanceof HTMLElement);
-    if (items.length === 0) return;
+    if (items.length === 0) return false;
     const ids = items.map((item) => item.getAttribute("data-thread-user-message-navigation-item-id") ?? "");
     const signature = ids.join("\u001f");
     if (signature !== conversationListSignature) {
@@ -1199,10 +1197,11 @@
     }
     if (currentIndex < 0) currentIndex = direction > 0 ? -1 : items.length;
     const target = items[currentIndex + direction];
-    if (!(target instanceof HTMLElement)) return;
+    if (!(target instanceof HTMLElement)) return true;
     lastNavigationPath = "rail";
     conversationCursorId = target.getAttribute("data-thread-user-message-navigation-item-id");
     target.click();
+    return true;
   }
 
   /** @param {PointerEvent} event */
