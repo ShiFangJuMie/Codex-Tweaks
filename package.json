@@ -1,6 +1,6 @@
 {
   "name": "codex-tweaks",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Non-invasive keyboard shortcuts and UI enhancements for the Codex desktop app.",
   "type": "module",
   "license": "MIT",
@@ -37,11 +37,16 @@
     "service:restart": "node src/host/main.ts service restart",
     "service:status": "node src/host/main.ts service status",
     "service:uninstall": "node src/host/main.ts service uninstall",
+    "app:dev": "./scripts/run-macos-app-dev.sh",
+    "app:test": "CLANG_MODULE_CACHE_PATH=$PWD/.build-cache/clang swift test --disable-sandbox --package-path macos --scratch-path $PWD/.build-cache/swift-test",
+    "app:build": "./scripts/build-macos-app.sh",
+    "check:scripts": "zsh -n scripts/*.sh *.command",
     "smoke": "node scripts/smoke-live.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "check:injected": "node --check src/injected/index.js",
-    "check": "npm run typecheck && npm run check:injected && npm test"
+    "check": "npm run typecheck && npm run check:injected && npm test",
+    "check:macos": "npm run check && npm run check:scripts && npm run app:test"
   },
   "devDependencies": {
     "@types/node": "22.20.1",

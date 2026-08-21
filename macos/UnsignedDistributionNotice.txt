@@ -1,0 +1,14 @@
+Codex Tweaks 首次打开说明
+
+这个 GitHub 版本不使用 Apple Developer ID 证书，也没有经过 Apple 公证。
+应用仍使用 ad-hoc 签名保证包内文件在构建后保持一致，但 macOS 无法验证开发者身份。
+
+首次打开时：
+
+1. 将“Codex Tweaks”拖到“应用程序”；
+2. 在“应用程序”中按住 Control 点击“Codex Tweaks”；
+3. 选择“打开”，然后在系统提示中再次选择“打开”。
+
+以后可以正常启动，不需要安装 Node.js、npm、Homebrew、Xcode 或其他运行环境。
+
+请只从项目官方 GitHub Releases 下载，并在发布页核对文件校验值。

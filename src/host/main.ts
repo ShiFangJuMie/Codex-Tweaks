@@ -20,6 +20,12 @@ import {
   type HostLease,
 } from "./host-lease.ts";
 import {
+  sendHostControlCommand,
+  startHostControl,
+  type HostControl,
+  type HostControlAction,
+} from "./host-control.ts";
+import {
   manageMacosService,
   type MacosServiceAction,
 } from "./macos-service.ts";
@@ -32,6 +38,7 @@ type Command =
   | "launch"
   | "doctor"
   | "status"
+  | `control-${HostControlAction}`
   | `service-${MacosServiceAction}`
   | "help";
 
@@ -40,6 +47,8 @@ type CliOptions = {
   port: number;
   portExplicit: boolean;
   configPath: string;
+  managed: boolean;
+  ownerId?: string;
 };
 
 async function main(): Promise<void> {
@@ -59,6 +68,12 @@ async function main(): Promise<void> {
     return;
   }
 
+  const controlAction = controlActionFromCommand(options.command);
+  if (controlAction) {
+    process.exitCode = await runControlCommand(controlAction, options);
+    return;
+  }
+
   if (options.command === "doctor") {
     process.exitCode = await runDoctor(options);
     return;
@@ -71,8 +86,9 @@ async function main(): Promise<void> {
 
   let launcherLease: HostLease | undefined;
   let hostLease: HostLease | undefined;
+  let hostControl: HostControl | undefined;
   try {
-    launcherLease = await acquireLauncherLease(defaultConfigPath());
+    launcherLease = await acquireLauncherLease(options.configPath);
   } catch (error) {
     if (error instanceof LauncherAlreadyRunningError) {
       console.error(`[codex-tweaks] ${error.message}`);
@@ -99,6 +115,11 @@ async function main(): Promise<void> {
       }
       throw error;
     }
+    hostControl = await startHostControl({
+      configPath: options.configPath,
+      port: endpoint.port,
+      managed: options.managed,
+    });
     await launcherLease.release();
     launcherLease = undefined;
 
@@ -106,20 +127,60 @@ async function main(): Promise<void> {
 
     const abortController = new AbortController();
     const stop = () => abortController.abort();
+    const stopForControl = () => abortController.abort(hostControl?.signal.reason);
     process.once("SIGINT", stop);
     process.once("SIGTERM", stop);
+    hostControl.signal.addEventListener("abort", stopForControl, { once: true });
+    if (hostControl.signal.aborted) stopForControl();
 
-    await runHost(
-      { ...options, port: endpoint.port, portExplicit: true },
-      abortController.signal,
-      endpoint.target,
-    );
+    try {
+      await runHost(
+        { ...options, port: endpoint.port, portExplicit: true },
+        abortController.signal,
+        endpoint.target,
+      );
+    } finally {
+      process.removeListener("SIGINT", stop);
+      process.removeListener("SIGTERM", stop);
+      hostControl.signal.removeEventListener("abort", stopForControl);
+    }
   } catch (error) {
     console.error(`[codex-tweaks] ${options.command === "launch" ? "准备 Codex CDP 失败" : "宿主运行失败"}：${formatError(error)}`);
     process.exitCode = 1;
   } finally {
+    await hostControl?.dispose();
     await hostLease?.release();
     await launcherLease?.release();
+  }
+}
+
+async function runControlCommand(
+  action: HostControlAction,
+  options: CliOptions,
+): Promise<number> {
+  if (!options.portExplicit) {
+    console.error("[codex-tweaks] control 必须指定 --port");
+    return 1;
+  }
+  if (!options.ownerId) {
+    console.error("[codex-tweaks] control 必须指定 --owner");
+    return 1;
+  }
+
+  try {
+    await sendHostControlCommand({
+      configPath: options.configPath,
+      port: options.port,
+      action,
+      ownerId: options.ownerId,
+      timeoutMs: action === "stop" ? 3_000 : 2_000,
+      waitForExit: action === "stop",
+    });
+    console.info(JSON.stringify({ schemaVersion: 1, action, accepted: true }));
+    return 0;
+  } catch (error) {
+    console.error(`[codex-tweaks] 宿主控制失败：${formatError(error)}`);
+    return 1;
   }
 }
 
@@ -163,7 +224,7 @@ export async function runHost(
         console.warn(`[codex-tweaks] 连接中断：${formatError(error)}`);
       }
     } finally {
-      runtime?.dispose();
+      await runtime?.dispose();
       client?.close();
     }
 
@@ -299,6 +360,8 @@ function parseArguments(arguments_: string[]): CliOptions {
   let port = DEFAULT_PORT;
   let portExplicit = false;
   let configPath = defaultConfigPath();
+  let managed = false;
+  let ownerId: string | undefined;
   let index = 0;
 
   if (arguments_[0] === "service") {
@@ -307,6 +370,13 @@ function parseArguments(arguments_: string[]): CliOptions {
       throw new Error("service 需要 install、start、stop、restart、status 或 uninstall 子命令");
     }
     command = `service-${action}`;
+    index = 2;
+  } else if (arguments_[0] === "control") {
+    const action = arguments_[1];
+    if (!isHostControlAction(action)) {
+      throw new Error("control 需要 claim、heartbeat 或 stop 子命令");
+    }
+    command = `control-${action}`;
     index = 2;
   } else if (arguments_[0] && !arguments_[0].startsWith("-")) {
     const candidate = arguments_[0];
@@ -325,6 +395,18 @@ function parseArguments(arguments_: string[]): CliOptions {
       index += 2;
       continue;
     }
+    if (argument === "--owner") {
+      const value = arguments_[index + 1];
+      if (!value) throw new Error("--owner 需要一个会话 ID");
+      ownerId = value;
+      index += 2;
+      continue;
+    }
+    if (argument === "--managed") {
+      managed = true;
+      index += 1;
+      continue;
+    }
     if (argument === "--config") {
       const value = arguments_[index + 1];
       if (!value) throw new Error("--config 需要一个文件路径");
@@ -340,7 +422,7 @@ function parseArguments(arguments_: string[]): CliOptions {
     throw new Error(`未知参数：${argument}`);
   }
 
-  return { command, port, portExplicit, configPath };
+  return { command, port, portExplicit, configPath, managed, ...(ownerId ? { ownerId } : {}) };
 }
 
 function parsePort(value: string | undefined): number {
@@ -353,6 +435,10 @@ function parsePort(value: string | undefined): number {
 
 function isCommand(value: string): value is Command {
   return value === "start" || value === "launch" || value === "doctor" || value === "status" || value === "help";
+}
+
+function isHostControlAction(value: string | undefined): value is HostControlAction {
+  return value === "claim" || value === "heartbeat" || value === "stop";
 }
 
 function isMacosServiceAction(value: string | undefined): value is MacosServiceAction {
@@ -370,6 +456,12 @@ function serviceActionFromCommand(command: Command): MacosServiceAction | undefi
     : undefined;
 }
 
+function controlActionFromCommand(command: Command): HostControlAction | undefined {
+  return command.startsWith("control-")
+    ? command.slice("control-".length) as HostControlAction
+    : undefined;
+}
+
 function report(ok: boolean, message: string, remediation?: string): void {
   console.info(`${ok ? "✓" : "✗"} ${message}`);
   if (!ok && remediation) console.info(`  ${remediation}`);
@@ -383,6 +475,7 @@ function printHelp(): void {
   codex-tweaks launch [--port N] [--config path]
   codex-tweaks doctor [--port N] [--config path]
   codex-tweaks status [--port N] [--config path]
+  codex-tweaks control <claim|heartbeat|stop> --port N --owner ID [--config path]
   codex-tweaks service <install|start|stop|restart|status|uninstall> [--port N] [--config path]
 
 命令：
@@ -390,6 +483,7 @@ function printHelp(): void {
   launch  复用运行中应用的 CDP，或在 macOS 上选择可用端口启动
   doctor  执行只读环境检查
   status  以 JSON 输出 CDP 与宿主状态
+  control 由 macOS 外壳认领、续租或停止受控宿主
   service 安装和控制 macOS 用户级后台服务
 
 端口：

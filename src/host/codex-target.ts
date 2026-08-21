@@ -137,6 +137,8 @@ export async function launchCodexWithCdp(port: number): Promise<LaunchedCodex> {
 
 function scoreTarget(target: DebugTarget): number {
   const haystack = `${target.title} ${target.url}`.toLowerCase();
+  if (isAuxiliarySurface(target)) return 0;
+
   const desktopDocument =
     target.url.startsWith("file:")
     || target.url.startsWith("app:")
@@ -151,6 +153,19 @@ function scoreTarget(target: DebugTarget): number {
   if (haystack.includes("index.html")) score += 1;
   if (haystack.includes("devtools://")) score -= 20;
   return score;
+}
+
+function isAuxiliarySurface(target: DebugTarget): boolean {
+  if (target.title.toLowerCase().includes("composition surface")) return true;
+
+  try {
+    const url = new URL(target.url);
+    const initialRoute = url.searchParams.get("initialRoute")?.toLowerCase();
+    return initialRoute === "/avatar-overlay"
+      || url.pathname.toLowerCase().includes("avatar-overlay-composition-surface");
+  } catch {
+    return false;
+  }
 }
 
 function isDebugTarget(value: unknown): value is DebugTarget {

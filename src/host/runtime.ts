@@ -12,11 +12,17 @@ import { CdpClient } from "./cdp.ts";
 import { ConfigStore } from "./config.ts";
 import { CodexModelCatalog } from "./model-catalog.ts";
 import { CodexAppActions } from "./app-actions.ts";
+import {
+  I18N_OVERRIDE_GLOBAL,
+  createChineseUltraI18nOverrideSource,
+} from "./i18n-override.ts";
 
 type RuntimeContext = {
   id?: unknown;
   name?: unknown;
 };
+
+const DISPOSE_TIMEOUT_MS = 1_500;
 
 export class CodexRuntime {
   readonly #client: CdpClient;
@@ -25,6 +31,8 @@ export class CodexRuntime {
   readonly #appActions: CodexAppActions;
   #config: CodexTweaksConfig | undefined;
   #contextId: number | undefined;
+  #i18nScriptIdentifier: string | undefined;
+  #injectedScriptIdentifier: string | undefined;
   #saveQueue: Promise<void> = Promise.resolve();
 
   constructor(
@@ -38,8 +46,41 @@ export class CodexRuntime {
     this.#appActions = new CodexAppActions(client);
   }
 
-  dispose(): void {
+  async dispose(): Promise<void> {
     this.#modelCatalog.dispose();
+    const cleanupRequests: Promise<unknown>[] = [];
+    if (this.#contextId !== undefined) {
+      cleanupRequests.push(this.#client.send("Runtime.evaluate", {
+        contextId: this.#contextId,
+        expression: [
+          "globalThis.__CODEX_TWEAKS__?.dispose?.();",
+          "delete globalThis.__CODEX_TWEAKS__;",
+          "delete globalThis.__CODEX_TWEAKS_BOOTSTRAP__;",
+        ].join(" "),
+        awaitPromise: false,
+        returnByValue: false,
+      }));
+    }
+    cleanupRequests.push(
+      this.#client.send("Runtime.evaluate", {
+        expression: `globalThis[${JSON.stringify(I18N_OVERRIDE_GLOBAL)}]?.dispose?.()`,
+        awaitPromise: false,
+        returnByValue: false,
+      }),
+    );
+    if (this.#injectedScriptIdentifier !== undefined) {
+      cleanupRequests.push(this.#client.send("Page.removeScriptToEvaluateOnNewDocument", {
+        identifier: this.#injectedScriptIdentifier,
+      }));
+      this.#injectedScriptIdentifier = undefined;
+    }
+    if (this.#i18nScriptIdentifier !== undefined) {
+      cleanupRequests.push(this.#client.send("Page.removeScriptToEvaluateOnNewDocument", {
+        identifier: this.#i18nScriptIdentifier,
+      }));
+      this.#i18nScriptIdentifier = undefined;
+    }
+    await settleAllWithin(cleanupRequests, DISPOSE_TIMEOUT_MS);
   }
 
   async install(): Promise<void> {
@@ -76,6 +117,17 @@ export class CodexRuntime {
 
     await this.#client.send("Runtime.enable");
     await this.#client.send("Page.enable");
+    const i18nRegistration = await this.#client.send<{ identifier: string }>(
+      "Page.addScriptToEvaluateOnNewDocument",
+      {
+        source: [
+          createChineseUltraI18nOverrideSource(),
+          "//# sourceURL=codex-tweaks://injected/i18n-override.js",
+        ].join("\n"),
+        runImmediately: true,
+      },
+    );
+    this.#i18nScriptIdentifier = i18nRegistration.identifier;
     await this.#client.send("Runtime.addBinding", {
       name: BRIDGE_NAME,
       executionContextName: WORLD_NAME,
@@ -93,11 +145,15 @@ export class CodexRuntime {
       "//# sourceURL=codex-tweaks://injected/index.js",
     ].join("\n");
 
-    await this.#client.send("Page.addScriptToEvaluateOnNewDocument", {
-      source,
-      worldName: WORLD_NAME,
-      runImmediately: true,
-    });
+    const injectedRegistration = await this.#client.send<{ identifier: string }>(
+      "Page.addScriptToEvaluateOnNewDocument",
+      {
+        source,
+        worldName: WORLD_NAME,
+        runImmediately: true,
+      },
+    );
+    this.#injectedScriptIdentifier = injectedRegistration.identifier;
   }
 
   #handleBridgePayload(payload: string): void {
@@ -354,6 +410,16 @@ function serializeForScript(value: unknown): string {
   return JSON.stringify(value)
     .replaceAll("\u2028", "\\u2028")
     .replaceAll("\u2029", "\\u2029");
+}
+
+function settleAllWithin(promises: Promise<unknown>[], timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timeout = setTimeout(resolve, timeoutMs);
+    void Promise.allSettled(promises).then(() => {
+      clearTimeout(timeout);
+      resolve();
+    });
+  });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

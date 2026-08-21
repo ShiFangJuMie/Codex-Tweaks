@@ -24,9 +24,9 @@ Codex Tweaks 适合：
 - 经常在多个模型之间切换，或需要在长对话中快速跳转的 Codex Desktop 用户；
 - 希望用普通键盘、宏键盘或 Stream Deck 固化高频操作的人；
 - 不愿修改 Codex 安装包，也不希望第三方工具自行维护一套 Codex 状态的人；
-- 能接受桌面客户端更新后，内部兼容接口可能需要重新适配的开发者和高级用户。
+- 希望通过普通 macOS 应用安装，不想准备 Node.js 或使用终端的人。
 
-如果你需要系统级全局快捷键、完全基于公开扩展 API 的稳定性，或开箱即用的跨平台安装包，当前版本还不适合你。
+如果你需要系统级全局快捷键、完全基于公开扩展 API 的稳定性，或开箱即用的跨平台安装包，当前版本还不适合你。Codex Desktop 更新后，内部兼容接口仍可能需要重新适配。
 
 ## 当前功能
 
@@ -36,7 +36,8 @@ Codex Tweaks 适合：
 | 上一轮对话 | `Ctrl` + `Alt` + `↑` | 跳到上一条用户消息，快速回看长对话 |
 | 下一轮对话 | `Ctrl` + `Alt` + `↓` | 跳到下一条用户消息，继续沿对话推进 |
 | 增强设置面板 | Codex 账户菜单 → **设置增强插件** | 重新录制快捷键、筛选轮换模型、开关切换提示 |
-| macOS 后台服务 | `install.command` | 安装为当前用户的 LaunchAgent；自动复用或启动 Codex，不再依赖临时终端窗口 |
+| macOS 菜单栏应用 | GitHub DMG | 自带运行环境、自动启动宿主、管理登录项并提供图形化连接状态 |
+| macOS 后台服务 | `install.command` | 面向源码用户的兼容安装方式；作为当前用户的 LaunchAgent 运行 |
 | 连接诊断 | `doctor` / `status` | 区分 CDP 可用、注入完成和宿主在线等状态 |
 | 安全复用与端口避让 | 自动 | 验证进程、监听端口和页面目标；需要启动应用时避开已占用端口 |
 | 自动恢复与单实例保护 | 自动 | 页面重载或窗口重建后重新注入，并阻止 Codex Tweaks 重复控制同一目标 |
@@ -55,25 +56,36 @@ Codex Tweaks 适合：
 
 ## 快速开始
 
-### 系统要求
+### macOS 推荐：下载 DMG
 
-- Node.js `22.18.0` 或更高版本；
-- Codex Desktop；
-- macOS 提供后台服务管理，也可通过命令行自动启动带 CDP 的 Codex；其他平台目前需要手动以 CDP 参数启动 Codex；
-- 模型目录优先使用桌面客户端内置的 Codex CLI，找不到时尝试 PATH 中的 `codex`，仍失败才回退到原生菜单扫描。
+普通用户只需要 macOS `13.5` 或更高版本和 Codex Desktop，不需要安装 Node.js、npm、Homebrew 或 Xcode。
 
-### macOS 推荐：安装为后台服务
+1. 从 [GitHub Releases](https://github.com/ShiFangJuMie/Codex-Tweaks/releases) 下载与 Mac 架构对应的 DMG；
+2. 打开 DMG，把 **Codex Tweaks** 拖到“应用程序”；
+3. 首次打开控制面板后等待自动连接；如果 Codex 已经在运行但没有启用增强连接，点击一次“重新打开 Codex”；
+4. 连接成功后应用驻留菜单栏，后续登录时自动运行。
 
-普通使用不需要长期保留命令行窗口：
-
-1. 确保已经安装 Node.js `22.18.0` 或更高版本；
-2. 在 Finder 中双击 `install.command`；
-3. 等待 Codex 自动启动并显示连接成功，随后正常使用。
-
-首次运行时如果 macOS 阻止打开，可以右键 `install.command`，选择“打开”。后台服务使用当前用户权限，不请求管理员权限，也不修改 Codex、Dream Skin 或其他工具。
+DMG 内已经包含固定版本的 Node.js 和全部宿主文件，它们只供 Codex Tweaks 自己使用，不安装到系统、也不读取用户的 Node 环境。
 
 > [!IMPORTANT]
-> 后台服务会复用已经开启 CDP 的 Codex；如果 Codex 尚未运行，则自动选择可用端口并启动。如果 Codex 已经运行但没有启用 CDP，服务不会擅自终止正在使用的应用；请完全退出 Codex 后重新运行 `start.command`。
+> 项目目前没有 Apple Developer ID 证书。GitHub DMG 使用不需要证书的 ad-hoc 签名，但没有经过 Apple 公证。首次打开时，请在“应用程序”中按住 Control 点击 **Codex Tweaks**，选择“打开”，再确认一次。只应从项目官方 Releases 下载，并核对发布页提供的 SHA-256。
+
+应用首次运行会尝试注册为当前用户的登录项。macOS 如果显示“需要批准”，控制面板会提供按钮直接打开“登录项与扩展”；这项系统授权不能被应用绕过。
+
+卸载时，先在菜单栏应用的“设置”中关闭“登录后自动运行”，退出 Codex Tweaks，再把应用移到废纸篓。用户快捷键配置和日志默认保留，便于以后恢复或排查问题。
+
+> [!IMPORTANT]
+> 如果以前运行过 `install.command`，请先用旧版本的 `uninstall.command` 移除 LaunchAgent，再启动菜单栏应用，避免两个后台管理器竞争同一个宿主锁。用户配置和日志会保留。
+
+### 源码安装与命令行兼容方式
+
+开发者仍可使用原有 LaunchAgent 和命令行流程。这种方式需要 Node.js `22.18.0` 或更高版本：
+
+1. 在 Finder 中双击 `install.command`；
+2. 等待 Codex 自动启动并显示连接成功；
+3. 安装窗口可以关闭，宿主继续在后台运行。
+
+后台服务会复用已经开启增强连接的 Codex；如果 Codex 尚未运行，则自动选择可用端口并启动。如果 Codex 已经运行但没有启用增强连接，服务不会擅自终止正在使用的应用；请完全退出 Codex 后重新运行 `start.command`。
 
 项目根目录提供以下可双击脚本：
 
@@ -85,7 +97,7 @@ Codex Tweaks 适合：
 | `status.command` | 查看 LaunchAgent 与配置桥状态 |
 | `uninstall.command` | 删除 LaunchAgent 和运行副本；保留配置与日志 |
 
-重新下载或更新项目后，再双击一次 `install.command` 即可原子替换独立运行副本。如果之前通过 `npm start` 在终端运行宿主，请先在那个窗口按 `Ctrl+C`，再安装后台服务，避免两个宿主竞争同一把端口锁。
+重新下载或更新源码后，再双击一次 `install.command` 即可原子替换独立运行副本。如果之前通过 `npm start` 在终端运行宿主，请先在那个窗口按 `Ctrl+C`，再安装后台服务，避免两个宿主竞争同一把端口锁。
 
 <details>
 <summary><strong>查看后台服务安装位置</strong></summary>
@@ -209,9 +221,9 @@ node src/host/main.ts start --config ./config.local.json
 | 边界 | Codex Tweaks 的做法 |
 | --- | --- |
 | 应用文件 | 不修改 Codex 安装包、源码或资源文件 |
-| 后台安装 | 只复制最小运行副本，并通过当前用户的 LaunchAgent 运行；不请求管理员权限 |
+| 后台安装 | DMG 应用通过当前用户的登录项运行；源码兼容方式使用当前用户的 LaunchAgent；都不请求管理员权限 |
 | 产品状态 | 模型目录读取自 Codex app-server；模型操作交回原生命令，对话导航定位 Codex 自带的用户消息锚点 |
-| 进程控制 | 不终止或重启已经运行的 Codex；命令行 `launch` 和后台服务只在应用未运行时负责启动 |
+| 进程控制 | 菜单栏应用只在用户点击“重新打开 Codex”后请求正常退出并重开；命令行和后台服务不会终止正在使用的 Codex |
 | 网络范围 | 只接受 `127.0.0.1`、`localhost` 或 IPv6 回环地址的 CDP WebSocket；自动启动显式绑定 `127.0.0.1` |
 | 目标验证 | 同时验证监听端口归属、CDP 协议与 Codex 页面目标，不连接相似服务 |
 | 进程发现 | 只读取进程 ID、父子关系、已知程序路径、调试端口参数和 TCP 监听元数据，不记录或输出完整命令行 |
@@ -232,7 +244,7 @@ isolated world + Shadow DOM
                          │
                          ▼
                 Codex Tweaks 宿主
-                终端或 LaunchAgent · 本机回环 CDP
+         菜单栏应用 / 终端 / LaunchAgent · 本机回环 CDP
 ```
 
 ### 模型轮换
@@ -247,7 +259,7 @@ isolated world + Shadow DOM
 
 设置面板位于独立 Shadow DOM，通过 `Runtime.addBinding` 把受限请求交给宿主。配置使用原子写入；页面重载或窗口重建后，宿主会等待新目标并重新注入。启动器先用全局短期锁协调不同 `--config` 参数的进程选端口，再为最终配置目录和端口建立宿主锁，阻止 Codex Tweaks 自身重复控制。
 
-macOS 后台服务使用当前用户的 LaunchAgent，运行副本通过 staging 目录和原子重命名完成更新。异常退出由 `launchd` 按节流间隔处理；标准输出和错误分别写入专属日志目录。安装、停止和卸载都只管理 Codex Tweaks 自己的服务，不控制 Codex 或其他 CDP 工具。
+macOS 菜单栏应用通过 `SMAppService` 注册当前用户的登录项，并监督包内宿主进程；日志继续写入专属目录。源码兼容方式使用当前用户的 LaunchAgent，运行副本通过 staging 目录和原子重命名完成更新。两种方式共享配置、探活和宿主锁，不能同时作为后台管理器运行。
 
 > [!WARNING]
 > CDP 对目标应用具有很高控制权限。请只运行你已经审查和信任的工具，不要把远程调试端口暴露到局域网或公网。
@@ -270,7 +282,7 @@ Codex Tweaks 不依赖 Dream Skin 或其他注入工具：
 当前实现针对 Codex/ChatGPT Desktop `26.810.52044` 中观察到的内部契约开发。Codex 更新可能改变这些契约；适配失败时，对应增强会停止，而不会尝试近似操作。
 
 - macOS 以外的平台暂未提供自动查找和启动 Codex 的命令，也不支持一键后台服务；
-- macOS 后台服务只复用已经存在的 CDP，不负责启动 Codex 或为运行中的应用开启调试端口；
+- macOS 菜单栏应用和后台服务可以在 Codex 尚未运行时带增强连接启动它；已经普通启动的 Codex 仍需先退出，菜单栏应用会在用户确认后完成这一步；
 - 账户菜单的原生“设置”条目没有稳定的专用 `data-*` 标记，只能使用设置快捷键和本地化文本组成结构指纹；
 - 模型提交仍依赖官方 `/model` 浮层的 DOM 与键盘导航契约；Codex 大版本更新若改变结构，读取列表仍可工作，切换会尝试兼容回退，也可能需要更新适配器；
 - App Actions 是客户端内部兼容接口，不属于公开扩展 API；它只在用户消息锚点和导航轨道都不可用时启用，版本变化仍可能需要更新适配器；
@@ -279,8 +291,17 @@ Codex Tweaks 不依赖 Dream Skin 或其他注入工具：
 ## 开发
 
 ```bash
+# 增量编译并运行直接读取工作区源码的 SwiftUI 开发版
+npm run app:dev
+
 # 类型检查、注入脚本语法检查和全部测试
 npm run check
+
+# 再检查 macOS 构建脚本和 SwiftUI 应用
+npm run check:macos
+
+# 构建包含固定 Node.js 运行时的无证书 DMG
+npm run app:build
 
 # 只运行测试
 npm test
@@ -289,7 +310,15 @@ npm test
 npm start
 ```
 
-项目保持零生产依赖，目录结构刻意精简：
+`app:dev` 不制作 DMG、不要求应用位于“应用程序”，也不会注册或修改登录项。它在 `.build-cache/macos-dev-app` 组装一个极薄的 Debug `.app`，使用本机 Node.js 直接运行工作区的 `src/`；TypeScript 或注入脚本保存后，开发版会自动重启自己持有的宿主。SwiftUI 源码修改需要结束当前进程并重新运行 `app:dev`，或者在 Xcode 中重新 Build & Run，Swift 的增量编译会复用 `.build-cache/swift-dev`。
+
+启动开发版前，请先退出已经安装的 Codex Tweaks，并停止旧 LaunchAgent。开发版、DMG 应用和旧 LaunchAgent 不应同时管理同一个 Codex 调试连接。
+
+Node 宿主保持零 npm 生产依赖；DMG 构建会把 `macos/NODE_VERSION` 指定的官方 Node.js 二进制和对应许可证放入应用。构建机需要 macOS、Swift 工具链和该固定 Node 版本，不需要 Apple 开发者账号或证书。
+
+维护者推送 `v*` 标签后，GitHub Actions 会分别在 Apple Silicon 与 Intel runner 上执行完整检查，生成两个无证书 DMG，并把合并后的 `SHA256SUMS.txt` 一起发布到对应 GitHub Release。工作流不读取 Apple 签名证书，也不执行公证。
+
+目录结构：
 
 ```text
 src/
@@ -297,6 +326,8 @@ src/
 ├── injected/index.js     # Codex DOM 适配与 Shadow DOM 界面
 └── shared/contracts.ts   # 宿主与注入端共享的数据契约
 test/                     # 接口级行为测试
+macos/                    # SwiftUI 菜单栏应用、登录项与 Swift 测试
+scripts/build-macos-app.sh # 自包含 .app、ad-hoc 签名与 DMG 构建
 ```
 
 ### 适配原则
@@ -310,6 +341,7 @@ test/                     # 接口级行为测试
 ## TODO
 
 - [ ] 修正 Codex 的中文翻译；
+- [ ] 增加不依赖签名证书的可验证更新提示；
 - [ ] 根据 Codex 的工作状态改变键盘 RGB 灯效；
 - [ ] 持续策划更多效率优化功能，欢迎通过 [Issue](https://github.com/ShiFangJuMie/Codex-Tweaks/issues) 提交想法。
 

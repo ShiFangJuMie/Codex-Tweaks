@@ -27,6 +27,24 @@ test("selectCodexTarget prefers the Codex webview over unrelated pages", () => {
   assert.equal(selected?.id, "codex");
 });
 
+test("selectCodexTarget prefers the primary window over Codex auxiliary surfaces", () => {
+  const selected = selectCodexTarget([
+    target({
+      id: "avatar-overlay",
+      title: "Codex",
+      url: "app://-/index.html?initialRoute=%2Favatar-overlay",
+    }),
+    target({
+      id: "pet-surface",
+      title: "Codex Pet Composition Surface",
+      url: "app://-/avatar-overlay-composition-surface.html?surfaceId=mascot-badge",
+    }),
+    target({ id: "main", title: "Codex", url: "app://-/index.html" }),
+  ]);
+
+  assert.equal(selected?.id, "main");
+});
+
 test("selectCodexTarget ignores workers, DevTools, and unknown pages", () => {
   const selected = selectCodexTarget([
     target({ type: "worker", title: "Codex worker" }),

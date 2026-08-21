@@ -46,4 +46,4 @@ export const DEFAULT_CONFIG: CodexTweaksConfig = Object.freeze({
 export const BRIDGE_NAME = "__codexTweaksHost";
 export const WORLD_NAME = "codex-tweaks";
 export const HOST_RESPONSE_ATTRIBUTE = "data-codex-tweaks-host-response";
-export const CODEX_TWEAKS_VERSION = "0.1.0";
+export const CODEX_TWEAKS_VERSION = "0.1.1";
